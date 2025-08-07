@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Monitor de Sensor Arduino</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; text-align: center; background-color: #f0f2f5; margin: 0; padding: 20px; }
+        h1 { color: #333; }
+        .chart-container { width: 85%; max-width: 900px; margin: auto; padding: 20px; background-color: white; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+    </style>
+</head>
+<body>
+    <h1>Lecturas del Sensor DHT11</h1>
+    <div class="chart-container">
+        <canvas id="sensorChart"></canvas>
+    </div>
+
+    <script>
+        const ctx = document.getElementById('sensorChart').getContext('2d');
+        const sensorChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: [],
+                datasets: [
+                    {
+                        label: 'Temperatura (°C)',
+                        data: [],
+                        borderColor: '#ff6384',
+                        tension: 0.1
+                    },
+                    {
+                        label: 'Humedad (%)',
+                        data: [],
+                        borderColor: '#36a2eb',
+                        tension: 0.1
+                    }
+                ]
+            }
+        });
+
+        async function updateChart() {
+            try {
+                const response = await fetch('/api/data');
+                const data = await response.json();
+
+                const labels = data.map(row => new Date(row.timestamp).toLocaleTimeString());
+                const tempData = data.map(row => row.temperature);
+                const humData = data.map(row => row.humidity);
+
+                sensorChart.data.labels = labels;
+                sensorChart.data.datasets[0].data = tempData;
+                sensorChart.data.datasets[1].data = humData;
+                sensorChart.update();
+            } catch (error) {
+                console.error('No se pudo actualizar la gráfica:', error);
+            }
+        }
+
+        // Actualiza la gráfica cada 5 segundos
+        setInterval(updateChart, 5000);
+        // Carga los datos iniciales al abrir la página
+        updateChart();
+    </script>
+</body>
+</html>
